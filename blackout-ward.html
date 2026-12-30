@@ -142,7 +142,7 @@ body.online .coopGuide{display:flex;gap:10px;flex-wrap:wrap}
 </div>
 <section id="onlinePanel" hidden>
 <h3>Network lobby</h3>
-<p>Host or join a two-player game on the same network. Open the game through the Blackout Ward server first.</p>
+<p>Create a room and share the code with a friend, or enter their code to join.</p>
 <div class="online-actions">
 <button id="netHost">Create room</button>
 <input id="roomCodeInput" aria-label="Room code" maxlength="6" placeholder="Room code">
@@ -150,7 +150,7 @@ body.online .coopGuide{display:flex;gap:10px;flex-wrap:wrap}
 <button id="netLeave" hidden>Leave lobby</button>
 <button id="netStart" class="primary" hidden>Start game</button>
 </div>
-<p id="onlineStatus" role="status">Run blackout-server.js, then open the server address shown in its window.</p>
+<p id="onlineStatus" role="status">Create a room or enter a room code to join.</p>
 </section>
 <section class="story-panel" id="storyPanel" hidden>
 <h3>Story chapters</h3>
@@ -237,7 +237,7 @@ body.online .coopGuide{display:flex;gap:10px;flex-wrap:wrap}
 <dt>Revive</dt><dd>Enter the exit after collecting all keys. Escaped players wait for their teammate and return if the teammate goes down. Stand beside a downed teammate for 1.5 seconds to revive them. The glow shows your teammate through walls.</dd>
 </dl>
 <h3>Network play</h3>
-<p>Run the Blackout Ward server on the host computer. Both players open its local network address, then create and join a room using the code. The host starts the game. Controls match Player 1 and Player 2 above.</p>
+<p>Both players open the game website. Create a room and share its code with your teammate. The host starts the game. Controls match Player 1 and Player 2 above.</p>
 <h3>Survival tips</h3>
 <ul><li>Turn sound on to hear which direction the creature is moving from.</li><li>The proximity meter changes from Quiet to Uneasy to Close as the creature approaches. Dark mist signals that it is nearby.</li><li>Hard mode and the Deep Ward contain frightened decoys. Look directly at one to dissolve it. Look for glowing keys and the two-use ward charm. It relocates after its second use.</li><li>On touch devices, use the on-screen controls and drag the view to look.</li></ul>
 <button class="primary" id="helpDone">Got it</button>
@@ -748,7 +748,7 @@ function selectMode(mode){
  $('soloScores').hidden=mode!=='solo';
  $('standardSetup').hidden=mode==='story';$('storyPanel').hidden=mode!=='story';
  $('homeStart').textContent=mode==='story'?'Play chapter':'Enter the ward';
- $('modeInfo').textContent=mode==='solo'?'Explore the ward alone.':mode==='story'?'A three-chapter campaign with cinematic transmissions.':mode==='online'?'Play with a teammate on the same local network.':'Two players share one keyboard and a split screen. Stand near a downed teammate to revive them.';
+ $('modeInfo').textContent=mode==='solo'?'Explore the ward alone.':mode==='story'?'A three-chapter campaign with cinematic transmissions.':mode==='online'?'Play online with a teammate using a room code.':'Two players share one keyboard and a split screen. Stand near a downed teammate to revive them.';
  $('modeControls').textContent=mode==='coop'?'P1: WASD / Z X / Shift / Q E F · P2: Arrows / I J K L / H / U O ;':'WASD move · Arrows look · E hide · Q charm · F light';
  if(mode==='story')refreshStoryMenu();
 }
