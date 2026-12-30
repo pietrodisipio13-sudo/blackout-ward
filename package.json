@@ -1,0 +1,7 @@
+{
+  "name": "blackout-ward",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": { "start": "node blackout-server.js" },
+  "engines": { "node": ">=20" }
+}
