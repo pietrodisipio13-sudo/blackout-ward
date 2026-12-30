@@ -96,7 +96,7 @@ body.coop .soloGuide{display:none}
 
 #onlinePanel{border:1px solid #405047;background:#17231b;border-radius:14px;padding:16px;margin-bottom:16px}
 .online-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-#roomCodeInput{background:#0d1711;color:#e1eee2;border:1px solid #526859;border-radius:9px;padding:11px;font:inherit;width:145px;text-transform:uppercase}
+#roomCodeInput{background:#0d1711;color:#e1eee2;border:1px solid #526859;border-radius:9px;padding:11px;font:inherit;width:145px}
 #onlineStatus{color:#b6cbb9;font-size:14px;line-height:1.5}
 .scene.online .hud,body.online .touch{display:none!important}
 body.online .soloGuide{display:none}
@@ -145,7 +145,7 @@ body.online .coopGuide{display:flex;gap:10px;flex-wrap:wrap}
 <p>Create a room and share the code with a friend, or enter their code to join.</p>
 <div class="online-actions">
 <button id="netHost">Create room</button>
-<input id="roomCodeInput" aria-label="Room code" maxlength="6" placeholder="Room code">
+<input id="roomCodeInput" aria-label="Six-digit room code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="6-digit code" oninput="this.value=this.value.replace(/[^0-9]/g,'')">
 <button id="netJoin">Join room</button>
 <button id="netLeave" hidden>Leave lobby</button>
 <button id="netStart" class="primary" hidden>Start game</button>
@@ -528,8 +528,8 @@ $('netHost').onclick=async()=>{
 };
 $('netJoin').onclick=async()=>{
  if(location.protocol==='file:'){netStatus('Open the game through the host’s server address.');return}
- let room=$('roomCodeInput').value.trim().toUpperCase();
- if(room.length!==6){netStatus('Enter the six-character room code.');return}
+ let room=$('roomCodeInput').value.trim();
+ if(!/^[0-9]{6}$/.test(room)){netStatus('Enter the six-digit room code.');return}
  try{connectNetwork('guest',await netPost('/api/join',{room}))}catch{netStatus('Room unavailable. Check the code with the host.')}
 };
 $('netLeave').onclick=()=>leaveNetwork();

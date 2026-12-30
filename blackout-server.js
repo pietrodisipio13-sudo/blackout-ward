@@ -19,8 +19,7 @@ function broadcast(room,data,except){
 }
 function token(){return crypto.randomBytes(18).toString('hex')}
 function code(){
- const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
- let value='';for(let i=0;i<6;i++)value+=alphabet[crypto.randomInt(alphabet.length)];
+ let value=String(crypto.randomInt(100000,1000000));
  return rooms.has(value)?code():value;
 }
 function ready(room){
@@ -81,7 +80,7 @@ const server=http.createServer(async(req,res)=>{
    rooms.set(roomCode,{code:roomCode,created:Date.now(),clients:{host:{id,role:'host',stream:null}}});
    json(res,200,{room:roomCode,id,role:'host'});return;
   }
-  let room=rooms.get(String(data.room||'').toUpperCase());
+  let room=rooms.get(String(data.room||''));
   if(url.pathname==='/api/join'){
    if(!room||room.clients.guest){json(res,400,{error:'Room unavailable'});return}
    let id=token();room.clients.guest={id,role:'guest',stream:null};
