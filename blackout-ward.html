@@ -100,7 +100,9 @@ body.coop .soloGuide{display:none}
 #onlineStatus{color:#b6cbb9;font-size:14px;line-height:1.5}
 .scene.online .hud,body.online .touch{display:none!important}
 body.online .soloGuide{display:none}
-body.online .coopGuide{display:flex;gap:10px;flex-wrap:wrap}
+body.online .coopGuide{display:none}
+.onlineGuide{display:none}
+body.online .onlineGuide{display:inline}
 </style></head><body><main><header><div><small>FIRST-PERSON HORROR</small><h1>Blackout Ward</h1></div><div class="actions"><button id="sound" aria-pressed="true">Sound on</button><button id="helpButton" aria-label="Open tutorial and controls" title="Tutorial and controls">?</button><button id="homeButton" hidden>Home</button><button id="pause" hidden>Pause</button></div></header>
 <section class="home" id="home">
 <div class="home-hero">
@@ -172,7 +174,7 @@ body.online .coopGuide{display:flex;gap:10px;flex-wrap:wrap}
 <div class="scene" id="gameScene" hidden><canvas id="view" width="800" height="450" aria-label="First person horror maze"></canvas><div class="hud"><div class="stat"><span>KEYS</span><b id="keys">0 / 3</b></div><div class="stat"><span>FLASHLIGHT</span><b id="battery">100%</b></div><div class="stat"><span>CHARM · Q</span><b id="charm">Empty</b></div><div class="stat"><span>STATUS</span><b id="danger">Quiet</b></div></div>
 <div class="overlay" id="overlay"><div class="card"><small>WARD 09 / NIGHT SHIFT</small><h2 id="title">Blackout Ward</h2><p id="message">Find three access keys and escape through the green exit. Something is wandering the halls. Keep moving when it gets close.</p><button class="primary" id="start">Enter the ward</button></div></div></div>
 <div class="touch"><button data-key="w">Forward</button><button data-key="s">Back</button><button data-key="left">Look ←</button><button data-key="right">Look →</button><button data-key="up">Look ↑</button><button data-key="down">Look ↓</button><button data-key="a">Strafe ←</button><button data-key="d">Strafe →</button><button id="light">Light</button><button id="hide">Hide / Exit</button><button id="pulse">Use charm</button><button data-key="shift">Run</button></div>
-<footer><span class="soloGuide">WASD move · Arrows / mouse look · E hide / exit · Q use charm · F flashlight · Shift run · Esc pause</span><span class="coopGuide"><span>P1 · WASD move · Z/X look · Shift sprint · Q charm · E locker · F light</span><span>P2 · Arrows move · I/J/K/L look · H sprint · U charm · O locker · ; light</span><span>Stand near a downed teammate for 1.5s to revive</span></span><span>Esc pause</span></footer></main>
+<footer><span class="onlineGuide">WASD / Arrows move · Z/X or J/L turn · I/K look · Shift/H sprint · Q charm · E hide · F light</span><span class="soloGuide">WASD move · Arrows / mouse look · E hide / exit · Q use charm · F flashlight · Shift run · Esc pause</span><span class="coopGuide"><span>P1 · WASD move · Z/X look · Shift sprint · Q charm · E locker · F light</span><span>P2 · Arrows move · I/J/K/L look · H sprint · U charm · O locker · ; light</span><span>Stand near a downed teammate for 1.5s to revive</span></span><span>Esc pause</span></footer></main>
 <dialog id="cineDialog" aria-labelledby="cineTitle">
 <div class="cine-art" id="cineArt">
 <svg viewBox="0 0 800 340" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -237,7 +239,7 @@ body.online .coopGuide{display:flex;gap:10px;flex-wrap:wrap}
 <dt>Revive</dt><dd>Enter the exit after collecting all keys. Escaped players wait for their teammate and return if the teammate goes down. Stand beside a downed teammate for 1.5 seconds to revive them. The glow shows your teammate through walls.</dd>
 </dl>
 <h3>Network play</h3>
-<p>Both players open the game website. Create a room and share its code with your teammate. The host starts the game. Controls match Player 1 and Player 2 above.</p>
+<p>Both players open the game website. Create a room and share its code with your teammate. The host starts the game. Both online players can move with WASD or arrows, turn with Z/X or J/L, look up and down with I/K, sprint with Shift or H, and use Q/E/F for charm, locker and light.</p>
 <h3>Survival tips</h3>
 <ul><li>Turn sound on to hear which direction the creature is moving from.</li><li>The proximity meter changes from Quiet to Uneasy to Close as the creature approaches. Dark mist signals that it is nearby.</li><li>Hard mode and the Deep Ward contain frightened decoys. Look directly at one to dissolve it. Look for glowing keys and the two-use ward charm. It relocates after its second use.</li><li>On touch devices, use the on-screen controls and drag the view to look.</li></ul>
 <button class="primary" id="helpDone">Got it</button>
@@ -475,6 +477,8 @@ function chaseGrace(){return currentLevel===2?8:difficultySettings[difficulty].g
 function isCoop(){return gameMode==='coop'||gameMode==='online'}
 let networkRole=null,networkRoom=null,networkEvents=null,networkLive=false;
 let remoteKeys=new Set(),netLocalKeys=new Set(),netClock=0,netPending=false,netFinished=false,netTargets=null,netCreature=null;
+let netInputClock=0,netInputPending=false;
+const netHeld=new Map();
 const netP1Move=['w','a','s','d','z','x','shift'];
 const netP2Move=['arrowup','arrowdown','arrowleft','arrowright','i','j','k','l','h'];
 async function netPost(path,data,keepalive=false){
@@ -492,8 +496,8 @@ function netSend(message){
 function leaveNetwork(notify=true){
  let old=networkRoom;
  if(networkEvents){networkEvents.close();networkEvents=null}
- networkRoom=null;networkRole=null;networkLive=false;remoteKeys.clear();netLocalKeys.clear();
- netTargets=null;netCreature=null;netPending=false;netFinished=false;netClock=0;
+ networkRoom=null;networkRole=null;networkLive=false;remoteKeys.clear();netLocalKeys.clear();netHeld.clear();
+ netTargets=null;netCreature=null;netPending=false;netFinished=false;netClock=0;netInputClock=0;netInputPending=false;
  if(notify&&old)netPost('/api/leave',{room:old.room,id:old.id},true).catch(()=>{});
  $('netHost').hidden=false;$('netJoin').hidden=false;$('roomCodeInput').hidden=false;
  $('netLeave').hidden=true;$('netStart').hidden=true;
@@ -602,6 +606,11 @@ function tickNetwork(dt){
    netSend({type:'snapshot',snapshot:networkSnapshot()}).then(ok=>{if(ok&&terminal)netFinished=true}).finally(()=>netPending=false);
   }
  }else if(networkRole==='guest'&&networkLive&&netTargets){
+  netInputClock-=dt;
+  if(netInputClock<=0&&!netInputPending){
+   netInputClock=.1;netInputPending=true;
+   netSend({type:'keys',keys:[...netLocalKeys]}).finally(()=>netInputPending=false);
+  }
   let f=Math.min(1,dt*15);
   for(let i=0;i<2;i++){
    let q=players[i].p,t=netTargets[i];if(!t)continue;
@@ -614,25 +623,36 @@ function tickNetwork(dt){
 function networkKey(e,down){
  if(gameMode!=='online'||!networkLive||state!=='playing')return false;
  let k=e.key.toLowerCase(),host=networkRole==='host';
- let movement=host?netP1Move:netP2Move;
- let actions=host?{q:'charm',e:'hide',f:'light'}:{u:'charm',o:'hide',';':'light'};
- if(movement.includes(k)){
+ // Both online players can use arrows or WASD. Convert to the simulation's keys.
+ const common={w:'w',a:'a',s:'s',d:'d',arrowup:'w',arrowleft:'a',arrowdown:'s',arrowright:'d',
+  z:'z',x:'x',j:'z',l:'x',i:'i',k:'k',shift:'shift',h:'shift'};
+ let normalized=common[k];
+ if(normalized){
   e.preventDefault();
-  let set=host?keys:netLocalKeys;
-  if(down)set.add(k);else set.delete(k);
-  if(!host&&!e.repeat)netSend({type:'keys',keys:[...set]});
-  return true;
- }
- if(actions[k]){
-  e.preventDefault();
-  if(down&&!e.repeat){
-   if(host)withPlayer(0,{charm:useCharm,hide:toggleHide,light:toggleLight}[actions[k]]);
-   else netSend({type:'action',action:actions[k]});
+  if(!e.repeat){
+   let set=host?keys:netLocalKeys;
+   // Track physical keys so releasing one of two equivalent keys works correctly.
+   let physical=e.code||k;
+   if(down)netHeld.set(physical,normalized);else netHeld.delete(physical);
+   set.clear();
+   for(let value of netHeld.values()){
+    let mapped=host?value:({w:'arrowup',a:'arrowleft',s:'arrowdown',d:'arrowright',
+      z:'j',x:'l',i:'i',k:'k',shift:'h'})[value];
+    if(mapped)set.add(mapped);
+   }
+   if(!host)netInputClock=0;
   }
   return true;
  }
- // Prevent the other local player controls from affecting this session.
- if([...netP1Move,...netP2Move,'q','e','f','u','o',';'].includes(k)){e.preventDefault();return true}
+ let action=({q:'charm',u:'charm',e:'hide',o:'hide',f:'light',';':'light'})[k];
+ if(action){
+  e.preventDefault();
+  if(down&&!e.repeat){
+   if(host)withPlayer(0,{charm:useCharm,hide:toggleHide,light:toggleLight}[action]);
+   else netSend({type:'action',action});
+  }
+  return true;
+ }
  return false;
 }
 function renderNetwork(dt){
@@ -748,8 +768,8 @@ function selectMode(mode){
  $('soloScores').hidden=mode!=='solo';
  $('standardSetup').hidden=mode==='story';$('storyPanel').hidden=mode!=='story';
  $('homeStart').textContent=mode==='story'?'Play chapter':'Enter the ward';
- $('modeInfo').textContent=mode==='solo'?'Explore the ward alone.':mode==='story'?'A three-chapter campaign with cinematic transmissions.':mode==='online'?'Play online with a teammate using a room code.':'Two players share one keyboard and a split screen. Stand near a downed teammate to revive them.';
- $('modeControls').textContent=mode==='coop'?'P1: WASD / Z X / Shift / Q E F · P2: Arrows / I J K L / H / U O ;':'WASD move · Arrows look · E hide · Q charm · F light';
+ $('modeInfo').textContent=mode==='solo'?'Explore the ward alone.':mode==='story'?'A three-chapter campaign with cinematic transmissions.':mode==='online'?'Online: WASD or arrows move · Z/X or J/L turn · I/K look up/down · Shift or H sprint.':'Two players share one keyboard and a split screen. Stand near a downed teammate to revive them.';
+ $('modeControls').textContent=mode==='online'?'WASD / Arrows move · Z/X or J/L turn · I/K look · Shift/H sprint · Q charm · E hide · F light':mode==='coop'?'P1: WASD / Z X / Shift / Q E F · P2: Arrows / I J K L / H / U O ;':'WASD move · Arrows look · E hide · Q charm · F light';
  if(mode==='story')refreshStoryMenu();
 }
 $('soloTab').onclick=()=>selectMode('solo');
@@ -1048,7 +1068,7 @@ function multiKey(e){
 }
 const valid=['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','left','right','up','down','shift'];
 addEventListener('keydown',e=>{if(helpDialog.open||$('cineDialog').open)return;if(networkKey(e,true))return;if(multiKey(e))return;let k=e.key.toLowerCase();if(valid.includes(k)){e.preventDefault();keys.add(k)}else if(k==='q'&&!e.repeat)useCharm();else if(k==='e'&&!e.repeat)toggleHide();else if(k==='f'&&!e.repeat)toggleLight();else if(k==='escape'&&!e.repeat){if(state==='playing')pause();else if(state==='paused')start()}});
-addEventListener('keyup',e=>{if(!networkKey(e,false))keys.delete(e.key.toLowerCase())});addEventListener('blur',()=>{keys.clear();netLocalKeys.clear();remoteKeys.clear();if(networkRole==='guest'&&networkLive)netSend({type:'keys',keys:[]});if(state==='playing')pause()});
+addEventListener('keyup',e=>{if(!networkKey(e,false))keys.delete(e.key.toLowerCase())});addEventListener('blur',()=>{keys.clear();netLocalKeys.clear();netHeld.clear();remoteKeys.clear();if(networkRole==='guest'&&networkLive)netSend({type:'keys',keys:[]});if(state==='playing')pause()});
 let dragging=false,prevX=0,prevY=0;cv.onpointerdown=e=>{if(state!=='playing'||isCoop())return;dragging=true;prevX=e.clientX;prevY=e.clientY;if(e.pointerType==='mouse'&&cv.requestPointerLock){try{let q=cv.requestPointerLock();if(q&&q.catch)q.catch(()=>{})}catch{}}};
 cv.onpointerup=cv.onpointercancel=()=>dragging=false;
 addEventListener('mousemove',e=>{if(state!=='playing'||isCoop())return;if(document.pointerLockElement===cv){p.a+=e.movementX*.0055;p.pitch=clamp(p.pitch+e.movementY*.34,-65,65)}});
@@ -1279,7 +1299,8 @@ function updateCoop(dt){
   let forward=index===0?(+has('w')-has('s')):(+has('arrowup')-has('arrowdown'));
   let side=index===0?(+has('d')-has('a')):(+has('arrowright')-has('arrowleft'));
   let turn=index===0?(+has('x')-has('z')):(+has('l')-has('j'));
-  let look=index===0?0:(+has('k')-has('i'));
+  let look=index===0?(gameMode==='online'?(+keys.has('k')-keys.has('i')):0):
+    (gameMode==='online'?(+remoteKeys.has('k')-remoteKeys.has('i')):(+has('k')-has('i')));
   q.a+=turn*dt*3.8;q.pitch=clamp(q.pitch+look*dt*155,-65,65);
   if(!v.hidden){
    let sprint=index===0?has('shift'):has('h');
