@@ -108,7 +108,9 @@ body.online .soloGuide{display:none}
 body.online .coopGuide{display:none}
 .onlineGuide{display:none}
 body.online .onlineGuide{display:inline}
-</style></head><body><main><header><div><small>FIRST-PERSON HORROR</small><h1>Blackout Ward</h1></div><div class="actions"><button id="sound" aria-pressed="true">Sound on</button><button id="helpButton" aria-label="Open tutorial and controls" title="Tutorial and controls">?</button><button id="homeButton" hidden>Home</button><button id="pause" hidden>Pause</button></div></header>
+#voiceControls:not([hidden]){display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#voiceStatus{font-size:12px;color:#b7c8ba;max-width:190px}
+</style></head><body><main><header><div><small>FIRST-PERSON HORROR</small><h1>Blackout Ward</h1></div><div class="actions"><div id="voiceControls" hidden><button id="voiceEnable" aria-pressed="false">Enable voice</button><button id="voiceMute" hidden>Mute mic</button><span id="voiceStatus" role="status"></span></div><button id="sound" aria-pressed="true">Sound on</button><button id="helpButton" aria-label="Open tutorial and controls" title="Tutorial and controls">?</button><button id="homeButton" hidden>Home</button><button id="pause" hidden>Pause</button></div></header>
 <section class="home" id="home">
 <div class="home-hero">
 <svg class="home-art" viewBox="0 0 420 250" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
@@ -503,6 +505,7 @@ function netSend(message){
   .then(()=>true).catch(()=>false);
 }
 function leaveNetwork(notify=true){
+ stopVoice();$('voiceControls').hidden=true;
  let old=networkRoom;
  if(networkEvents){networkEvents.close();networkEvents=null}
  networkRoom=null;networkRole=null;networkLive=false;remoteKeys.clear();netLocalKeys.clear();netHeld.clear();
@@ -522,9 +525,11 @@ function connectNetwork(role,room){
  networkEvents.onmessage=e=>{
   let message;try{message=JSON.parse(e.data)}catch{return}
   if(message.type==='ready'){
+   $('voiceControls').hidden=false;
    netStatus(role==='host'?'Room '+room.room+' · Player 2 joined. Ready to start.':'Connected · Waiting for the host to start.');
    $('netStart').hidden=role!=='host';
   }else if(message.type==='peer-left'){
+   stopVoice();$('voiceControls').hidden=true;
    if(networkLive){
     networkLive=false;remoteKeys.clear();keys.clear();state='lost';
     show('Connection ended','Your teammate disconnected. Return to the lobby to play again.','Return to lobby');
@@ -562,8 +567,108 @@ $('netStart').onclick=async()=>{
  if(ok){networkLive=true;netClock=0;netFinished=false}
  else{netStatus('Player 2 disconnected.');$('homeButton').onclick()}
 };
+
+// Voice is off until each player explicitly enables their microphone.
+let voiceContext=null,voiceStream=null,voiceProcessor=null,voiceSource=null,voiceSilent=null;
+let voiceMuted=false,voiceGeneration=0,voiceStarting=false,voicePlayAt=0;
+let voiceQueue=[],voiceSending=false,voiceBytes=[],voicePhase=0,voiceSum=0,voiceCount=0;
+function voiceLabel(text){$('voiceStatus').textContent=text}
+function stopVoice(){
+ voiceGeneration++;voiceStarting=false;voiceMuted=false;
+ if(voiceStream)for(let track of voiceStream.getTracks())track.stop();
+ for(let node of [voiceProcessor,voiceSource,voiceSilent])if(node){try{node.disconnect()}catch{}}
+ if(voiceContext){voiceContext.close().catch(()=>{});voiceContext=null}
+ voiceStream=voiceProcessor=voiceSource=voiceSilent=null;
+ voiceQueue=[];voiceBytes=[];voicePhase=voiceSum=voiceCount=voicePlayAt=0;
+ $('voiceEnable').textContent='Enable voice';$('voiceEnable').setAttribute('aria-pressed','false');
+ $('voiceMute').hidden=true;$('voiceMute').textContent='Mute mic';voiceLabel('');
+}
+function encodeVoiceSample(x){
+ let v=Math.max(-1,Math.min(1,x)),mag=Math.round(Math.log1p(255*Math.abs(v))/Math.log(256)*127);
+ return mag|(v<0?128:0);
+}
+function decodeVoiceSample(b){
+ let mag=Math.expm1((b&127)/127*Math.log(256))/255;
+ return b&128?-mag:mag;
+}
+async function flushVoice(generation){
+ if(voiceSending)return;
+ voiceSending=true;
+ try{
+  while(voiceQueue.length&&generation===voiceGeneration&&voiceContext&&!voiceMuted){
+   let audio=voiceQueue.shift();
+   await netSend({type:'voice',audio});
+  }
+ }finally{voiceSending=false}
+}
+function queueVoice(bytes){
+ if(!bytes.length||voiceMuted||!voiceContext)return;
+ let audio=btoa(String.fromCharCode(...bytes));
+ if(voiceQueue.length>=3)voiceQueue.shift();
+ voiceQueue.push(audio);flushVoice(voiceGeneration);
+}
+async function enableVoice(){
+ if(voiceContext||voiceStarting){stopVoice();return}
+ if(!networkRoom)return;
+ if(!navigator.mediaDevices?.getUserMedia){voiceLabel('Microphone unavailable in this browser.');return}
+ let generation=++voiceGeneration;voiceStarting=true;voiceLabel('Waiting for microphone permission…');
+ let stream=null,ctx=null;
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+  if(generation!==voiceGeneration||!networkRoom){stream.getTracks().forEach(t=>t.stop());return}
+  ctx=new (window.AudioContext||window.webkitAudioContext)();
+  await ctx.resume();
+  if(generation!==voiceGeneration||!networkRoom){stream.getTracks().forEach(t=>t.stop());await ctx.close();return}
+  voiceContext=ctx;voiceStream=stream;
+  voiceSource=ctx.createMediaStreamSource(stream);
+  voiceProcessor=ctx.createScriptProcessor(2048,1,1);
+  voiceSilent=ctx.createGain();voiceSilent.gain.value=0;
+  voiceProcessor.onaudioprocess=e=>{
+   if(voiceMuted||!voiceContext)return;
+   let input=e.inputBuffer.getChannelData(0),rate=ctx.sampleRate;
+   for(let sample of input){
+    voiceSum+=sample;voiceCount++;voicePhase+=8000;
+    if(voicePhase>=rate){
+     voiceBytes.push(encodeVoiceSample(voiceSum/voiceCount));
+     voicePhase-=rate;voiceSum=0;voiceCount=0;
+     if(voiceBytes.length>=1600){queueVoice(voiceBytes);voiceBytes=[]}
+    }
+   }
+  };
+  voiceSource.connect(voiceProcessor);voiceProcessor.connect(voiceSilent);voiceSilent.connect(ctx.destination);
+  voiceStarting=false;$('voiceEnable').textContent='Turn voice off';
+  $('voiceEnable').setAttribute('aria-pressed','true');$('voiceMute').hidden=false;
+  voiceLabel('Voice on · mic live');
+ }catch{
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  if(ctx)ctx.close().catch(()=>{});
+  if(generation===voiceGeneration){stopVoice();voiceLabel('Microphone permission denied or unavailable.')}
+ }
+}
+function playVoice(audio){
+ if(!voiceContext||typeof audio!=='string'||audio.length>5000)return;
+ try{
+  let raw=atob(audio);if(!raw.length)return;
+  let ctx=voiceContext,buf=ctx.createBuffer(1,raw.length,8000),out=buf.getChannelData(0);
+  for(let i=0;i<raw.length;i++)out[i]=decodeVoiceSample(raw.charCodeAt(i));
+  let now=ctx.currentTime;
+  if(voicePlayAt<now+.025||voicePlayAt>now+.65)voicePlayAt=now+.08;
+  let src=ctx.createBufferSource();src.buffer=buf;src.connect(ctx.destination);
+  src.start(voicePlayAt);voicePlayAt+=buf.duration;src.onended=()=>src.disconnect();
+ }catch{}
+}
+$('voiceEnable').onclick=enableVoice;
+$('voiceMute').onclick=()=>{
+ if(!voiceStream)return;
+ voiceMuted=!voiceMuted;voiceStream.getAudioTracks().forEach(t=>t.enabled=!voiceMuted);
+ voiceQueue=[];voiceBytes=[];voiceSum=voiceCount=voicePhase=0;
+ $('voiceMute').textContent=voiceMuted?'Unmute mic':'Mute mic';
+ voiceLabel(voiceMuted?'Voice on · mic muted':'Voice on · mic live');
+};
+
 function receiveNetwork(data){
  if(!data||!networkRole)return;
+ if(data.type==='voice'){playVoice(data.audio);return}
  if(networkRole==='host'){
   if(data.type==='keys'&&Array.isArray(data.keys)){
    remoteKeys=new Set(data.keys.filter(k=>netP2Move.includes(k)));
