@@ -18,6 +18,11 @@
 .difficulty em{font-style:normal;font-size:10px;letter-spacing:1.5px;font-weight:800;color:#9dbda1}
 .difficulty p{font-size:13px;line-height:1.45;color:#b1c1b3;margin:4px 0 0}
 .difficulty input:checked+span{border-color:#a6d79b;background:#263b2a;box-shadow:inset 0 0 0 1px #a6d79b}
+.difficulty-stack{display:flex;flex-direction:column;gap:7px}
+.difficulty-stack .watcher-option{margin-left:12px}
+.watcher-option span{padding:8px 12px;border-radius:9px}
+.watcher-option b{font-size:15px;margin:2px 0}
+.watcher-option p{font-size:11px}
 .difficulty input:focus-visible+span{outline:3px solid #bde7a6;outline-offset:3px}
 .home-actions{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:20px;flex-wrap:wrap}
 .home-actions .primary{font-size:17px}
@@ -137,7 +142,10 @@ body.online .onlineGuide{display:inline}
 <p id="levelInfo">Complete Ward 09 on Hard to unlock The Deep Ward.</p>
 <h3>Choose difficulty</h3>
 <div class="difficulties" role="radiogroup" aria-label="Difficulty">
+<div class="difficulty-stack">
 <label class="difficulty"><input type="radio" name="difficulty" value="easy"><span><em>01 / EASY</em><b>Night Porter</b><p>Slower creature and a longer head start.</p></span></label>
+<label class="difficulty watcher-option"><input type="radio" name="difficulty" value="watcher"><span><em>EASY VARIANT</em><b>The Watcher</b><p>Whispers and watches from the shadows. Never attacks.</p></span></label>
+</div>
 <label class="difficulty"><input type="radio" name="difficulty" value="normal" checked><span><em>02 / MEDIUM</em><b>Night Shift</b><p>Current chase speed and starting grace period.</p></span></label>
 <label class="difficulty"><input type="radio" name="difficulty" value="hard"><span><em>03 / HARD</em><b>Code Black</b><p>Faster pursuit with only a brief head start.</p></span></label>
 </div>
@@ -174,7 +182,8 @@ body.online .onlineGuide{display:inline}
 <div class="scene" id="gameScene" hidden><canvas id="view" width="800" height="450" aria-label="First person horror maze"></canvas><div class="hud"><div class="stat"><span>KEYS</span><b id="keys">0 / 3</b></div><div class="stat"><span>FLASHLIGHT</span><b id="battery">100%</b></div><div class="stat"><span>CHARM · Q</span><b id="charm">Empty</b></div><div class="stat"><span>STATUS</span><b id="danger">Quiet</b></div></div>
 <div class="overlay" id="overlay"><div class="card"><small>WARD 09 / NIGHT SHIFT</small><h2 id="title">Blackout Ward</h2><p id="message">Find three access keys and escape through the green exit. Something is wandering the halls. Keep moving when it gets close.</p><button class="primary" id="start">Enter the ward</button></div></div></div>
 <div class="touch"><button data-key="w">Forward</button><button data-key="s">Back</button><button data-key="left">Look ←</button><button data-key="right">Look →</button><button data-key="up">Look ↑</button><button data-key="down">Look ↓</button><button data-key="a">Strafe ←</button><button data-key="d">Strafe →</button><button id="light">Light</button><button id="hide">Hide / Exit</button><button id="pulse">Use charm</button><button data-key="shift">Run</button></div>
-<footer><span class="onlineGuide">WASD / Arrows move · Z/X or J/L turn · I/K look · Shift/H sprint · Q charm · E hide · F light</span><span class="soloGuide">WASD move · Arrows / mouse look · E hide / exit · Q use charm · F flashlight · Shift run · Esc pause</span><span class="coopGuide"><span>P1 · WASD move · Z/X look · Shift sprint · Q charm · E locker · F light</span><span>P2 · Arrows move · I/J/K/L look · H sprint · U charm · O locker · ; light</span><span>Stand near a downed teammate for 1.5s to revive</span></span><span>Esc pause</span></footer></main>
+<div id="whisperCaption" role="status" hidden style="position:fixed;bottom:12%;left:50%;transform:translateX(-50%);z-index:20;color:#c1cbc3;background:#101713cc;padding:8px 16px;border-radius:6px;font-style:italic;pointer-events:none"></div>
+<footer><span class="onlineGuide">WASD move · Arrows look / turn · Shift sprint · Q charm · E hide · F light</span><span class="soloGuide">WASD move · Arrows / mouse look · E hide / exit · Q use charm · F flashlight · Shift run · Esc pause</span><span class="coopGuide"><span>P1 · WASD move · Z/X look · Shift sprint · Q charm · E locker · F light</span><span>P2 · Arrows move · I/J/K/L look · H sprint · U charm · O locker · ; light</span><span>Stand near a downed teammate for 1.5s to revive</span></span><span>Esc pause</span></footer></main>
 <dialog id="cineDialog" aria-labelledby="cineTitle">
 <div class="cine-art" id="cineArt">
 <svg viewBox="0 0 800 340" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -219,7 +228,7 @@ body.online .onlineGuide{display:inline}
 </dialog>
 <dialog id="helpDialog" aria-labelledby="helpTitle">
 <div class="help-heading"><div><small>WARD FIELD GUIDE</small><h2 id="helpTitle">How to play</h2></div><button id="helpClose" aria-label="Close tutorial">✕</button></div>
-<p>Find three access keys and reach the green exit. The creature hunts through the corridors, so plan a route and use the wall lockers to hide.</p>
+<p>Find three access keys and reach the green exit. The creature hunts through the corridors on standard difficulties. The Watcher option under Easy whispers and keeps its distance.</p>
 <h3>Keyboard and mouse</h3>
 <dl class="help-controls">
 <dt>W A S D</dt><dd>Move forward, strafe and move backward.</dd>
@@ -239,7 +248,7 @@ body.online .onlineGuide{display:inline}
 <dt>Revive</dt><dd>Enter the exit after collecting all keys. Escaped players wait for their teammate and return if the teammate goes down. Stand beside a downed teammate for 1.5 seconds to revive them. The glow shows your teammate through walls.</dd>
 </dl>
 <h3>Network play</h3>
-<p>Both players open the game website. Create a room and share its code with your teammate. The host starts the game. Both online players can move with WASD or arrows, turn with Z/X or J/L, look up and down with I/K, sprint with Shift or H, and use Q/E/F for charm, locker and light.</p>
+<p>Both players open the game website. Create a room and share its code with your teammate. The host starts the game. Both online players move with WASD, turn and look with the arrow keys, sprint with Shift, and use Q/E/F for charm, locker and light.</p>
 <h3>Survival tips</h3>
 <ul><li>Turn sound on to hear which direction the creature is moving from.</li><li>The proximity meter changes from Quiet to Uneasy to Close as the creature approaches. Dark mist signals that it is nearby.</li><li>Hard mode and the Deep Ward contain frightened decoys. Look directly at one to dissolve it. Look for glowing keys and the two-use ward charm. It relocates after its second use.</li><li>On touch devices, use the on-screen controls and drag the view to look.</li></ul>
 <button class="primary" id="helpDone">Got it</button>
@@ -539,7 +548,7 @@ $('netJoin').onclick=async()=>{
 $('netLeave').onclick=()=>leaveNetwork();
 function networkSnapshot(){
  return {players,creature,items,charm,ghosts,decoys,apparition,faceCooldown,stunTime,pulseTime,
-  collected,elapsed,state,notice,noticeTime};
+  collected,elapsed,state,notice,noticeTime,watcherWhisper};
 }
 function networkWorld(){
  return {map,N,exit,lockers,currentLevel,difficulty,apppos:apparitionSpots};
@@ -589,6 +598,8 @@ function applyNetworkSnapshot(s,initial){
  netCreature={...s.creature};creature={...s.creature};
  if(!initial&&oldCreature&&Math.hypot(oldCreature.x-creature.x,oldCreature.y-creature.y)<2)creature=oldCreature;
  items=s.items;charm=s.charm;ghosts=s.ghosts;decoys=s.decoys;apparition=s.apparition;
+ if(initial){watcherHeard=s.watcherWhisper||0;$('whisperCaption').hidden=true}
+ if(!initial&&isWatcher()&&s.watcherWhisper>watcherHeard){watcherHeard=s.watcherWhisper;showWhisper(watcherHeard)}
  faceCooldown=s.faceCooldown;stunTime=s.stunTime;pulseTime=s.pulseTime;collected=s.collected;elapsed=s.elapsed;
  activePlayer=1;applyView(players[1]);
  if(!initial&&(s.state==='won'||s.state==='lost')&&state==='playing'){
@@ -623,9 +634,9 @@ function tickNetwork(dt){
 function networkKey(e,down){
  if(gameMode!=='online'||!networkLive||state!=='playing')return false;
  let k=e.key.toLowerCase(),host=networkRole==='host';
- // Both online players can use arrows or WASD. Convert to the simulation's keys.
- const common={w:'w',a:'a',s:'s',d:'d',arrowup:'w',arrowleft:'a',arrowdown:'s',arrowright:'d',
-  z:'z',x:'x',j:'z',l:'x',i:'i',k:'k',shift:'shift',h:'shift'};
+ // Online controls use WASD, arrows and Shift for both players.
+ const common={w:'w',a:'a',s:'s',d:'d',arrowleft:'z',arrowright:'x',
+  arrowup:'i',arrowdown:'k',shift:'shift'};
  let normalized=common[k];
  if(normalized){
   e.preventDefault();
@@ -768,8 +779,8 @@ function selectMode(mode){
  $('soloScores').hidden=mode!=='solo';
  $('standardSetup').hidden=mode==='story';$('storyPanel').hidden=mode!=='story';
  $('homeStart').textContent=mode==='story'?'Play chapter':'Enter the ward';
- $('modeInfo').textContent=mode==='solo'?'Explore the ward alone.':mode==='story'?'A three-chapter campaign with cinematic transmissions.':mode==='online'?'Online: WASD or arrows move · Z/X or J/L turn · I/K look up/down · Shift or H sprint.':'Two players share one keyboard and a split screen. Stand near a downed teammate to revive them.';
- $('modeControls').textContent=mode==='online'?'WASD / Arrows move · Z/X or J/L turn · I/K look · Shift/H sprint · Q charm · E hide · F light':mode==='coop'?'P1: WASD / Z X / Shift / Q E F · P2: Arrows / I J K L / H / U O ;':'WASD move · Arrows look · E hide · Q charm · F light';
+ $('modeInfo').textContent=mode==='solo'?'Explore the ward alone.':mode==='story'?'A three-chapter campaign with cinematic transmissions.':mode==='online'?'Online: WASD move · Left/Right turn · Up/Down look · Shift sprint.':'Two players share one keyboard and a split screen. Stand near a downed teammate to revive them.';
+ $('modeControls').textContent=mode==='online'?'WASD move · Arrows look / turn · Shift sprint · Q charm · E hide · F light':mode==='coop'?'P1: WASD / Z X / Shift / Q E F · P2: Arrows / I J K L / H / U O ;':'WASD move · Arrows look · E hide · Q charm · F light';
  if(mode==='story')refreshStoryMenu();
 }
 $('soloTab').onclick=()=>selectMode('solo');
@@ -778,12 +789,70 @@ $('storyTab').onclick=()=>selectMode('story');
 $('onlineTab').onclick=()=>selectMode('online');
 const difficultySettings={
  easy:{speed:.45,grace:15},
+ watcher:{speed:.45,grace:15},
  normal:{speed:1,grace:8},
  hard:{speed:1.75,grace:4}
 };
 let difficulty='normal';
 let lockers=[],hidden=false,hideGoal=null,searchClock=0,footClock=0,footNoise=null;
 let charm=null,charges=0,stunTime=0,pulseTime=0,creatureMotion=0;
+let watcherClock=0,watcherRoute=null,watcherWhisper=0,watcherHeard=0,watcherWhisperClock=3,whisperTimer=null;
+const watcherLines=['I can see you.','You are not alone.','Keep walking.','I am watching.'];
+function isWatcher(){return difficulty==='watcher'&&currentLevel===1}
+function showWhisper(n){
+ let caption=$('whisperCaption');caption.textContent=watcherLines[(n-1)%watcherLines.length];caption.hidden=false;
+ clearTimeout(whisperTimer);whisperTimer=setTimeout(()=>caption.hidden=true,3300);
+ if(!sound||!ac)return;
+ try{
+  let now=ac.currentTime,buf=ac.createBuffer(1,Math.floor(ac.sampleRate*2.1),ac.sampleRate),samples=buf.getChannelData(0);
+  for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1;
+  let src=ac.createBufferSource(),band=ac.createBiquadFilter(),gain=ac.createGain();
+  src.buffer=buf;band.type='bandpass';band.frequency.value=1850;band.Q.value=1.1;
+  gain.gain.setValueAtTime(.0001,now);
+  for(let i=0;i<5;i++){
+   let t=now+.06+i*.36;
+   gain.gain.setValueAtTime(.0001,t);
+   gain.gain.exponentialRampToValueAtTime(.10+(i%2)*.035,t+.09);
+   gain.gain.exponentialRampToValueAtTime(.0001,t+.31);
+  }
+  src.connect(band);band.connect(gain);gain.connect(ac.destination);src.start(now);src.stop(now+2.1);
+  src.onended=()=>{src.disconnect();band.disconnect();gain.disconnect()};
+ }catch{}
+}
+function watcherTick(dt,positions){
+ if(!positions.length)return;
+ let target=positions[0];
+ const nearest=(x,y)=>Math.min(...positions.map(v=>Math.hypot(x-v.x,y-v.y)));
+ watcherClock-=dt;watcherWhisperClock-=dt;
+ if(watcherWhisperClock<=0){
+  watcherWhisper++;watcherHeard=watcherWhisper;showWhisper(watcherWhisper);
+  watcherWhisperClock=7+Math.random()*6;
+ }
+ if(watcherClock<=0||nearest(creature.x,creature.y)<4.2){
+  watcherClock=2;
+  let dist=distances(Math.floor(creature.x),Math.floor(creature.y)),candidates=[];
+  for(let y=1;y<N-1;y++)for(let x=1;x<N-1;x++){
+   if(map[y][x]||dist[y][x]<0)continue;
+   let cx=x+.5,cy=y+.5,d=nearest(cx,cy);
+   if(d<5.5||d>9)continue;
+   let facing=((cx-target.x)*Math.cos(target.a)+(cy-target.y)*Math.sin(target.a))/Math.max(1,Math.hypot(cx-target.x,cy-target.y));
+   candidates.push({x:cx,y:cy,score:Math.abs(d-6.5)+Math.max(0,facing)*1.6+dist[y][x]*.035});
+  }
+  candidates.sort((a,b)=>a.score-b.score);
+  let goal=candidates[0];
+  if(goal){
+   if(nearest(creature.x,creature.y)<4.2){creature.x=goal.x;creature.y=goal.y}
+   watcherRoute=nextStep(Math.floor(creature.x),Math.floor(creature.y),Math.floor(goal.x),Math.floor(goal.y));
+  }else watcherRoute=null;
+ }
+ if(watcherRoute){
+  let dx=watcherRoute[0]-creature.x,dy=watcherRoute[1]-creature.y,len=Math.hypot(dx,dy);
+  if(len>.04){
+   let v=Math.min(len,.75*dt),nx=creature.x+dx/len*v,ny=creature.y+dy/len*v;
+   if(nearest(nx,ny)>=4.2)slide(creature,dx/len*v,dy/len*v,.17);
+  }
+ }
+}
 function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function generate(){N=gameMode==='story'&&storyChapter===3?31:currentLevel===2?27:17;soloWarning=0;seed=gameMode==='story'&&storyChapter===3?419:currentLevel===2?193:77;map=Array.from({length:N},()=>Array(N).fill(1));
@@ -812,6 +881,8 @@ function generate(){N=gameMode==='story'&&storyChapter===3?31:currentLevel===2?2
   &&dist[c.y][c.x]>=5);
  charm=charmCell?{x:charmCell.x+.5,y:charmCell.y+.5,taken:false}:null;
  charges=0;stunTime=0;pulseTime=0;creatureMotion=0;
+ watcherClock=0;watcherRoute=null;watcherWhisper=0;watcherHeard=0;watcherWhisperClock=3;
+ $('whisperCaption').hidden=true;
 
  p={x:1.5,y:1.5,a:0,pitch:0};let c=cells[Math.floor(cells.length*.12)];creature={x:c.x+.5,y:c.y+.5};battery=100;light=true;collected=0;elapsed=0;step=0;aiClock=0;route=null;notice='';noticeTime=0;keys.clear();placeApparition();spawnGhosts();spawnDecoys();hud()
 }
@@ -909,7 +980,7 @@ $('homeButton').onclick=()=>{
  if(networkRole)leaveNetwork();
  state='menu';keys.clear();unlock();blurReady=false;previousView=null;
  document.body.classList.remove('coop');$('gameScene').classList.remove('coop');
- $('gameScene').hidden=true;$('home').hidden=false;
+ $('gameScene').hidden=true;$('home').hidden=false;$('whisperCaption').hidden=true;
  $('homeButton').hidden=true;$('pause').hidden=true;
  if(humGain&&ac)humGain.gain.setTargetAtTime(0,ac.currentTime,.15);
  if(sound)startMenuMusic();
@@ -918,13 +989,13 @@ $('homeButton').onclick=()=>{
 function unlock(){if(document.pointerLockElement===cv)document.exitPointerLock()}
 function pause(){if(gameMode==='online')return;if(state==='playing'){state='paused';keys.clear();unlock();show('Paused','The ward will wait.','Resume');$('pause').textContent='Resume'}else if(state==='paused')start()}
 const scoreStorageKey='blackoutWardSoloScoresV1';
-let memoryScores={easy:[],normal:[],hard:[],ward10:[]};
-const difficultyNames={easy:'Easy',normal:'Medium',hard:'Hard',ward10:'The Deep Ward'};
+let memoryScores={easy:[],watcher:[],normal:[],hard:[],ward10:[]};
+const difficultyNames={easy:'Easy',watcher:'The Watcher',normal:'Medium',hard:'Hard',ward10:'The Deep Ward'};
 function readScores(){
  try{
   let saved=JSON.parse(localStorage.getItem(scoreStorageKey)||'null');
   if(saved&&typeof saved==='object'){
-   for(let key of ['easy','normal','hard','ward10']){
+   for(let key of ['easy','watcher','normal','hard','ward10']){
     if(Array.isArray(saved[key]))memoryScores[key]=saved[key].filter(r=>Number.isFinite(r.score)&&Number.isFinite(r.seconds)).slice(0,5);
    }
   }
@@ -1328,19 +1399,20 @@ function updateCoop(dt){
   goal=multiGoal;
  }
  aiClock-=dt;
- if(aiClock<=0){
+ if(!isWatcher()&&aiClock<=0){
   aiClock=.65;
   route=nextStep(Math.floor(creature.x),Math.floor(creature.y),Math.floor(goal.x),Math.floor(goal.y));
  }
  let nearest=targets.length?Math.hypot(targets[0].p.x-creature.x,targets[0].p.y-creature.y):99;
- if(route&&elapsed>chaseGrace()&&stunTime<=0){
+ if(isWatcher())watcherTick(dt,players.filter(v=>!v.escaped).map(v=>v.p));
+ if(!isWatcher()&&route&&elapsed>chaseGrace()&&stunTime<=0){
   let dx=route[0]-creature.x,dy=route[1]-creature.y,len=Math.hypot(dx,dy);
   if(len>.04){
    let speed=monsterSpeed(nearest);
    let v=Math.min(len,speed*dt);slide(creature,dx/len*v,dy/len*v,.17);
   }
  }
- if(stunTime<=0){
+ if(!isWatcher()&&stunTime<=0){
   players.forEach((v,i)=>{
    if(!v.down&&!v.hidden&&!v.escaped&&v.shield<=0&&Math.hypot(v.p.x-creature.x,v.p.y-creature.y)<.53)downPlayer(i);
   });
@@ -1398,6 +1470,7 @@ function update(dt){
  for(let it of items)if(!it.taken&&Math.hypot(p.x-it.x,p.y-it.y)<.58){it.taken=true;collected++;msg('Access key found');tone(660)}
  if(Math.hypot(p.x-exit.x,p.y-exit.y)<.65){if(collected===3){end(true);return}else{notice='Exit needs all three keys';noticeTime=1}}
  let d=Math.hypot(p.x-creature.x,p.y-creature.y);aiClock-=dt;
+ if(isWatcher()){watcherTick(dt,[p]);hud();return}
  if(hidden){
   searchClock-=dt;
   if(!hideGoal||searchClock<=0||Math.hypot(creature.x-hideGoal.x,creature.y-hideGoal.y)<.7){
